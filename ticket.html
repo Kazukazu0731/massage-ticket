@@ -18,7 +18,7 @@
       --shadow: 0 10px 28px rgba(17,24,39,.08);
       --radius: 18px;
 
-      --accent:#334155;   /* 落ち着いたスレート */
+      --accent:#334155;
       --accent2:#111827;
       --danger:#b91c1c;
     }
@@ -45,7 +45,6 @@
       gap:14px;
     }
 
-    /* チケット（紙っぽい） */
     .ticket{
       background:var(--paper);
       border:1px solid var(--line);
@@ -56,7 +55,6 @@
       overflow:hidden;
     }
 
-    /* うっすら模様 */
     .ticket::before{
       content:"";
       position:absolute;
@@ -256,7 +254,6 @@
       background:#f3f4f6;
     }
 
-    /* 履歴セクション */
     .section{
       background:var(--paper);
       border:1px solid var(--line);
@@ -308,7 +305,6 @@
       margin-left:8px;
     }
 
-    /* Modal */
     .modalBackdrop{
       position:fixed;
       inset:0;
@@ -407,7 +403,6 @@
       border: 1px solid var(--line2);
     }
 
-    /* Admin */
     .adminBox{
       margin-top: 12px;
       border-top: 1px dashed var(--line2);
@@ -444,7 +439,6 @@
 </head>
 <body>
   <div class="wrap">
-    <!-- Ticket -->
     <div class="ticket">
       <div class="ticketInner">
         <div class="topRow">
@@ -476,13 +470,13 @@
           </div>
           <div class="infoBox">
             <div class="k">使用方法</div>
-            <div class="v">「使用する」→ 認証コード → 確定</div>
+            <div class="v">「使用する」→ PIN → 確定</div>
           </div>
         </div>
 
         <div class="btnRow">
           <button class="btn" id="useBtn">使用する（1回）</button>
-          <button class="btnGhost" id="showPinBtn">認証コードを入力して使用</button>
+          <button class="btnGhost" id="showPinBtn">PINを入力して使用</button>
         </div>
 
         <div class="adminBox" id="adminBox">
@@ -492,7 +486,6 @@
       </div>
     </div>
 
-    <!-- History -->
     <div class="section">
       <div class="sectionTitle">
         <span>使用履歴（最新20件）</span>
@@ -503,19 +496,17 @@
     </div>
   </div>
 
-  <!-- PIN Modal -->
   <div class="modalBackdrop" id="modalBackdrop" aria-hidden="true">
     <div class="modal" role="dialog" aria-modal="true">
       <div class="modalHead">
-        <h2>認証コードを入力してください</h2>
-        <p>正しいコードのときだけ、回数を消費して履歴に記録します。</p>
+        <h2>PINを入力してください</h2>
       </div>
 
       <div class="pinRow">
         <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="例：1234" />
       </div>
 
-      <div class="warn" id="warnMsg">認証コードが違います。</div>
+      <div class="warn" id="warnMsg">PINが違います。</div>
 
       <div class="modalActions">
         <button class="btnSmall cancel" id="cancelBtn">キャンセル</button>
@@ -526,7 +517,7 @@
 
   <script>
     /***********************
-     * 設定（ここだけ編集すればOK）
+     * 設定
      ***********************/
     const CONFIG = {
       ownerLabel: "お父さん専用",
@@ -536,10 +527,13 @@
       expireDateText: "2026/12/31",
       therapistText: "一輝",
 
-      // 家族用途の簡易PIN（※HTML内なので厳密な秘匿ではありません）
-      usePin: "1234",
+      // 通常使用PIN
+      usePin: "1120",
 
-      // リセット用（管理者モード: URLに ?admin=1）
+      // 取り消しPIN（直近の「使用」を取り消す）
+      undoPin: "0211",
+
+      // 管理者PIN（リセット用）
       adminPin: "9999",
 
       historyDisplayLimit: 20
@@ -548,8 +542,8 @@
     /***********************
      * 永続化キー
      ***********************/
-    const STORAGE_KEY_COUNT = "massage_ticket_count_v4";
-    const STORAGE_KEY_HISTORY = "massage_ticket_history_v4";
+    const STORAGE_KEY_COUNT = "massage_ticket_count_v5";
+    const STORAGE_KEY_HISTORY = "massage_ticket_history_v5";
 
     /***********************
      * DOM
@@ -577,7 +571,7 @@
     const resetBtn = document.getElementById("resetBtn");
 
     /***********************
-     * 初期描画（固定文言）
+     * 初期描画
      ***********************/
     titleEl.textContent = `${CONFIG.ownerLabel} ${CONFIG.serviceLabel}回数券`;
     subtitleEl.textContent = `${CONFIG.minutesPerUse}分 × ${CONFIG.maxUses}回`;
@@ -586,13 +580,41 @@
     menuTextEl.textContent = `${CONFIG.serviceLabel}（${CONFIG.minutesPerUse}分）`;
 
     /***********************
-     * 状態管理（固定化）
+     * ユーティリティ
      ***********************/
     function clampInt(n, min, max) {
       const x = Number.isFinite(n) ? n : min;
       return Math.max(min, Math.min(max, x));
     }
 
+    function formatDateTimeJP(isoString) {
+      const d = new Date(isoString);
+      if (Number.isNaN(d.getTime())) return isoString;
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      return `${y}/${m}/${day} ${hh}:${mm}`;
+    }
+
+    // 互換：古い履歴（ISO文字列配列）を新形式へ移行
+    function normalizeHistory(raw) {
+      if (!Array.isArray(raw)) return [];
+      // すでに新形式（オブジェクト配列）ならそのまま
+      if (raw.length === 0) return [];
+      if (typeof raw[0] === "object" && raw[0] !== null) {
+        return raw.filter(e => e && typeof e === "object" && typeof e.type === "string" && typeof e.ts === "string");
+      }
+      // 旧形式（文字列配列）→ useイベントに変換
+      return raw
+        .filter(x => typeof x === "string")
+        .map(ts => ({ type: "use", ts }));
+    }
+
+    /***********************
+     * 保存・読込
+     ***********************/
     function loadCount() {
       const raw = localStorage.getItem(STORAGE_KEY_COUNT);
       const parsed = raw === null ? CONFIG.maxUses : parseInt(raw, 10);
@@ -612,8 +634,10 @@
       if (!raw) return [];
       try {
         const arr = JSON.parse(raw);
-        if (!Array.isArray(arr)) return [];
-        return arr.filter(x => typeof x === "string");
+        const normalized = normalizeHistory(arr);
+        // 壊れてたら直しておく
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(normalized));
+        return normalized;
       } catch {
         return [];
       }
@@ -623,17 +647,9 @@
       localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(history));
     }
 
-    function formatDateTimeJP(isoString) {
-      const d = new Date(isoString);
-      if (Number.isNaN(d.getTime())) return isoString;
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      const hh = String(d.getHours()).padStart(2, "0");
-      const mm = String(d.getMinutes()).padStart(2, "0");
-      return `${y}/${m}/${day} ${hh}:${mm}`;
-    }
-
+    /***********************
+     * 表示
+     ***********************/
     function render() {
       const count = loadCount();
       const history = loadHistory();
@@ -649,7 +665,7 @@
         showPinBtn.textContent = "使用不可（残り0回）";
       } else {
         useBtn.textContent = "使用する（1回）";
-        showPinBtn.textContent = "認証コードを入力して使用";
+        showPinBtn.textContent = "PINを入力して使用";
       }
 
       historyListEl.innerHTML = "";
@@ -658,12 +674,19 @@
         emptyMsgEl.style.display = "block";
       } else {
         emptyMsgEl.style.display = "none";
-        for (const iso of show) {
+        for (const ev of show) {
           const li = document.createElement("li");
-          li.textContent = formatDateTimeJP(iso);
+
+          const when = formatDateTimeJP(ev.ts);
+          let label = "使用";
+          if (ev.type === "undo") label = "取り消し";
+          if (ev.type === "reset") label = "リセット";
+
+          li.textContent = when;
           const span = document.createElement("span");
-          span.textContent = "使用";
+          span.textContent = label;
           li.appendChild(span);
+
           historyListEl.appendChild(li);
         }
       }
@@ -690,7 +713,46 @@
     }
 
     /***********************
-     * 使用処理（履歴 + 固定化）
+     * 直近の「使用」を取り消す
+     ***********************/
+    function undoLastUse() {
+      let count = loadCount();
+      let history = loadHistory();
+
+      // 直近の use を探す（最後から）
+      let idx = -1;
+      for (let i = history.length - 1; i >= 0; i--) {
+        if (history[i] && history[i].type === "use") {
+          idx = i;
+          break;
+        }
+      }
+
+      if (idx === -1) {
+        alert("取り消せる使用履歴がありません。");
+        return;
+      }
+
+      // 取り消し確認
+      const ok = confirm("直近の使用を取り消しますか？（残り回数が1回戻ります）");
+      if (!ok) return;
+
+      // useイベントを1件削除（その“使用”自体を無かったことにする）
+      history.splice(idx, 1);
+
+      // 回数を +1（ただし上限超えない）
+      count = saveCount(count + 1);
+
+      // 取り消しを履歴に追加（いつ取り消したか分かる）
+      history.push({ type: "undo", ts: new Date().toISOString() });
+
+      saveHistory(history);
+      render();
+      alert(`取り消しました。残り：${count}回`);
+    }
+
+    /***********************
+     * 使用処理
      ***********************/
     function consumeOne() {
       let count = loadCount();
@@ -702,7 +764,7 @@
       count = saveCount(count - 1);
 
       const history = loadHistory();
-      history.push(new Date().toISOString());
+      history.push({ type: "use", ts: new Date().toISOString() });
       saveHistory(history);
 
       render();
@@ -711,7 +773,6 @@
 
     /***********************
      * 管理者モード（任意）
-     * URLに ?admin=1 を付けると表示
      ***********************/
     const url = new URL(location.href);
     const isAdminMode = url.searchParams.get("admin") === "1";
@@ -726,8 +787,12 @@
       const ok = confirm("本当にリセットしますか？（回数と履歴が消えます）");
       if (!ok) return;
 
+      // 回数と履歴を初期化
       localStorage.setItem(STORAGE_KEY_COUNT, String(CONFIG.maxUses));
-      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify([]));
+      const history = [];
+      history.push({ type: "reset", ts: new Date().toISOString() });
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(history));
+
       render();
       alert("リセットしました。");
     });
@@ -742,12 +807,22 @@
 
     okBtn.addEventListener("click", () => {
       const pin = pinInput.value.trim();
+
+      // 取り消しPINが最優先
+      if (verifyPin(pin, CONFIG.undoPin)) {
+        closePinModal();
+        undoLastUse();
+        return;
+      }
+
+      // 通常使用PIN
       if (!verifyPin(pin, CONFIG.usePin)) {
         warnMsg.style.display = "block";
         pinInput.select();
         pinInput.focus();
         return;
       }
+
       closePinModal();
       consumeOne();
     });
