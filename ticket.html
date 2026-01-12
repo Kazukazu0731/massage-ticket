@@ -1,256 +1,503 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
   <meta charset="UTF-8" />
   <title>マッサージ回数券</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <style>
-    :root {
-      --bg: #f4f4f4;
-      --card: #ffffff;
-      --text: #111;
-      --muted: #666;
-      --primary: #2c7be5;
-      --danger: #e55353;
-      --border: rgba(0,0,0,0.08);
-      --shadow: 0 6px 18px rgba(0,0,0,0.10);
-      --radius: 14px;
+    :root{
+      --bg:#f6f4ef;
+      --paper:#ffffff;
+      --ink:#1f2937;
+      --muted:#6b7280;
+      --muted2:#9ca3af;
+      --line:#e5e7eb;
+      --line2:#d1d5db;
+      --shadow: 0 10px 28px rgba(17,24,39,.08);
+      --radius: 18px;
+
+      --accent:#334155;   /* 落ち着いたスレート */
+      --accent2:#111827;
+      --danger:#b91c1c;
     }
-    body {
+
+    *{ box-sizing:border-box; }
+
+    body{
+      margin:0;
+      padding:24px 16px 32px;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      margin: 0;
-      padding: 20px;
-    }
-    .wrap {
-      max-width: 460px;
-      margin: 0 auto;
-    }
-    .card {
-      background: var(--card);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 22px;
-      border: 1px solid var(--border);
-      text-align: center;
-    }
-    h1 {
-      font-size: 20px;
-      margin: 0 0 6px;
-      letter-spacing: 0.2px;
-    }
-    .sub {
-      color: var(--muted);
-      margin-bottom: 14px;
-      font-size: 14px;
-      line-height: 1.4;
-    }
-    .countBox {
-      margin: 14px 0 18px;
-      padding: 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: rgba(0,0,0,0.02);
-    }
-    .label {
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-    .count {
-      font-size: 52px;
-      font-weight: 800;
-      line-height: 1;
-    }
-    .countSmall {
-      font-size: 14px;
-      color: var(--muted);
-      margin-top: 6px;
-    }
-    .btn {
-      width: 100%;
-      padding: 14px;
-      font-size: 17px;
-      border: none;
-      border-radius: 10px;
-      background: var(--primary);
-      color: #fff;
-      cursor: pointer;
-      font-weight: 700;
-    }
-    .btn:disabled {
-      background: #b7b7b7;
-      cursor: not-allowed;
-    }
-    .btnSecondary {
-      width: 100%;
-      padding: 12px;
-      font-size: 15px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #fff;
-      cursor: pointer;
-      margin-top: 10px;
-    }
-    .info {
-      margin-top: 16px;
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.6;
-    }
-    .section {
-      margin-top: 16px;
-      background: var(--card);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      border: 1px solid var(--border);
-      padding: 16px;
-    }
-    .sectionTitle {
-      font-size: 14px;
-      font-weight: 800;
-      margin: 0 0 10px;
-      text-align: left;
-    }
-    .history {
-      text-align: left;
-      margin: 0;
-      padding-left: 18px;
-      color: #222;
-    }
-    .history li {
-      margin: 6px 0;
-      font-size: 14px;
-    }
-    .empty {
-      color: var(--muted);
-      font-size: 14px;
-      text-align: left;
-      margin: 0;
+      color:var(--ink);
+      background:
+        radial-gradient(900px 500px at 15% 10%, rgba(148,163,184,.18), transparent 55%),
+        radial-gradient(900px 500px at 85% 15%, rgba(203,213,225,.22), transparent 55%),
+        linear-gradient(180deg, var(--bg), #f2efe8);
+      min-height:100vh;
     }
 
-    /* PIN modal */
-    .modalBackdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.45);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      z-index: 9999;
+    .wrap{
+      max-width:520px;
+      margin:0 auto;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
     }
-    .modal {
-      width: 100%;
-      max-width: 420px;
-      background: #fff;
+
+    /* チケット（紙っぽい） */
+    .ticket{
+      background:var(--paper);
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:18px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    /* うっすら模様 */
+    .ticket::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:
+        linear-gradient(135deg, rgba(15,23,42,.04), transparent 40%),
+        repeating-linear-gradient(0deg, rgba(17,24,39,.02), rgba(17,24,39,.02) 1px, transparent 1px, transparent 10px);
+      pointer-events:none;
+    }
+
+    .ticketInner{
+      position:relative;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+
+    .topRow{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+    }
+
+    .brand{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      text-align:left;
+    }
+
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:6px 10px;
+      border:1px solid var(--line2);
+      border-radius:999px;
+      font-size:12px;
+      color:var(--muted);
+      width:fit-content;
+      background: rgba(248,250,252,.9);
+    }
+
+    .dot{
+      width:10px; height:10px;
+      border-radius:999px;
+      background: var(--accent);
+    }
+
+    h1{
+      margin:0;
+      font-size:18px;
+      letter-spacing:.2px;
+      line-height:1.25;
+    }
+
+    .sub{
+      margin:0;
+      font-size:13px;
+      color:var(--muted);
+      line-height:1.5;
+    }
+
+    .rightMeta{
+      display:flex;
+      flex-direction:column;
+      align-items:flex-end;
+      gap:8px;
+      flex-shrink:0;
+    }
+
+    .pill{
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      border:1px solid var(--line2);
+      color:var(--muted);
+      background:#fbfbfa;
+      width:fit-content;
+      white-space:nowrap;
+    }
+
+    .countCard{
+      border:1px solid var(--line);
       border-radius: 14px;
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow);
-      padding: 18px;
-      text-align: left;
-    }
-    .modal h2 {
-      margin: 0 0 8px;
-      font-size: 16px;
-    }
-    .modal p {
-      margin: 0 0 12px;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.4;
-    }
-    .pinRow {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
-    input[type="password"]{
-      flex: 1;
-      padding: 12px 12px;
-      font-size: 16px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      outline: none;
-    }
-    .modalActions {
-      display: flex;
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .btnSmall {
-      padding: 12px;
-      border-radius: 10px;
-      border: none;
-      cursor: pointer;
-      font-weight: 800;
-      font-size: 14px;
-      flex: 1;
-    }
-    .ok { background: var(--primary); color: #fff; }
-    .cancel { background: #eee; color: #111; }
-    .warn {
-      margin-top: 10px;
-      color: var(--danger);
-      font-size: 13px;
-      display: none;
+      padding:14px 14px 12px;
+      background: #fcfcfb;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
     }
 
-    /* admin area */
-    .adminBox {
-      margin-top: 14px;
-      border-top: 1px dashed var(--border);
-      padding-top: 14px;
-      display: none; /* 管理者モード時のみ表示 */
-      text-align: left;
+    .countLeft{
+      text-align:left;
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      min-width:0;
     }
-    .adminTitle {
-      font-size: 13px;
-      font-weight: 800;
-      margin: 0 0 10px;
+
+    .label{
+      font-size:12px;
+      color:var(--muted2);
+      letter-spacing:.3px;
     }
-    .adminBtn {
-      width: 100%;
-      padding: 12px;
-      font-size: 14px;
-      border-radius: 10px;
-      border: none;
+
+    .count{
+      font-size:44px;
+      font-weight:900;
+      line-height:1;
+      letter-spacing:-.6px;
+      display:flex;
+      align-items:baseline;
+      gap:8px;
+      white-space:nowrap;
+    }
+
+    .unit{
+      font-size:14px;
+      color:var(--muted);
+      font-weight:700;
+      letter-spacing:.2px;
+    }
+
+    .gridInfo{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+
+    .infoBox{
+      border:1px solid var(--line);
+      border-radius: 14px;
+      padding:10px 12px;
+      background:#ffffff;
+      text-align:left;
+    }
+
+    .infoBox .k{
+      font-size:11px;
+      color:var(--muted2);
+      margin-bottom:6px;
+      letter-spacing:.3px;
+    }
+
+    .infoBox .v{
+      font-size:13px;
+      color:var(--ink);
+      font-weight:650;
+      line-height:1.25;
+      word-break: break-word;
+    }
+
+    .btnRow{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .btn{
+      flex:1 1 200px;
+      border:none;
+      border-radius: 14px;
+      padding:13px 14px;
+      font-size:15px;
+      font-weight:800;
+      cursor:pointer;
+      color:#fff;
+      background: linear-gradient(180deg, var(--accent), var(--accent2));
+      box-shadow: 0 10px 22px rgba(17,24,39,.12);
+    }
+
+    .btn:disabled{
+      background: #cbd5e1;
+      color: rgba(17,24,39,.45);
+      cursor:not-allowed;
+      box-shadow:none;
+    }
+
+    .btnGhost{
+      flex:1 1 200px;
+      border:1px solid var(--line2);
+      border-radius: 14px;
+      padding:12px 14px;
+      font-size:14px;
+      font-weight:800;
+      cursor:pointer;
+      color: var(--ink);
+      background:#ffffff;
+    }
+
+    .btnGhost:disabled{
+      color: rgba(17,24,39,.45);
+      cursor:not-allowed;
+      background:#f3f4f6;
+    }
+
+    /* 履歴セクション */
+    .section{
+      background:var(--paper);
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:14px 16px;
+    }
+
+    .sectionTitle{
+      margin:0 0 10px;
+      font-size:13px;
+      color:var(--muted);
+      letter-spacing:.3px;
+      text-align:left;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+
+    .hint{
+      font-size:12px;
+      color:var(--muted2);
+    }
+
+    .empty{
+      margin:0;
+      color:var(--muted2);
+      font-size:14px;
+      text-align:left;
+      padding:2px 2px 0;
+    }
+
+    .history{
+      margin:0;
+      padding-left:18px;
+      text-align:left;
+    }
+
+    .history li{
+      margin:8px 0;
+      font-size:14px;
+      color:var(--ink);
+    }
+
+    .history li span{
+      color:var(--muted2);
+      font-size:12px;
+      margin-left:8px;
+    }
+
+    /* Modal */
+    .modalBackdrop{
+      position:fixed;
+      inset:0;
+      background: rgba(17,24,39,.55);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+      z-index:9999;
+    }
+
+    .modal{
+      width:100%;
+      max-width:520px;
+      border-radius: var(--radius);
+      border:1px solid var(--line);
+      box-shadow: var(--shadow);
+      background: #ffffff;
+      padding:16px;
+    }
+
+    .modalHead{
+      margin-bottom:12px;
+    }
+
+    .modal h2{
+      margin:0;
+      font-size:16px;
+      letter-spacing:.2px;
+      color:var(--ink);
+    }
+
+    .modal p{
+      margin:6px 0 0;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.5;
+    }
+
+    .pinRow{
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+
+    input[type="password"]{
+      flex:1;
+      padding:12px 12px;
+      font-size:16px;
+      border-radius: 14px;
+      border:1px solid var(--line2);
+      outline:none;
+      background:#ffffff;
+      color: var(--ink);
+    }
+
+    input[type="password"]::placeholder{
+      color: rgba(107,114,128,.55);
+    }
+
+    .warn{
+      margin-top:10px;
+      color: var(--danger);
+      font-size:13px;
+      display:none;
+      background: rgba(185,28,28,.08);
+      border: 1px solid rgba(185,28,28,.18);
+      padding:10px 12px;
+      border-radius: 14px;
+    }
+
+    .modalActions{
+      display:flex;
+      gap:10px;
+      margin-top:12px;
+    }
+
+    .btnSmall{
+      flex:1;
+      padding:12px;
+      border-radius: 14px;
+      border:none;
+      cursor:pointer;
+      font-weight:900;
+      font-size:14px;
+    }
+
+    .ok{
+      color:#fff;
+      background: linear-gradient(180deg, var(--accent), var(--accent2));
+    }
+
+    .cancel{
+      color: var(--ink);
+      background: #f3f4f6;
+      border: 1px solid var(--line2);
+    }
+
+    /* Admin */
+    .adminBox{
+      margin-top: 12px;
+      border-top: 1px dashed var(--line2);
+      padding-top: 12px;
+      display:none;
+      text-align:left;
+    }
+
+    .adminTitle{
+      font-size:12px;
+      color: var(--muted);
+      letter-spacing:.2px;
+      margin: 0 0 8px;
+      font-weight:800;
+    }
+
+    .adminBtn{
+      width:100%;
+      padding:12px 14px;
+      border-radius: 14px;
+      border:none;
       background: var(--danger);
-      color: #fff;
-      cursor: pointer;
-      font-weight: 800;
+      color:#fff;
+      cursor:pointer;
+      font-weight:900;
+      font-size:14px;
+    }
+
+    @media (max-width: 360px){
+      .count{ font-size:40px; }
+      .gridInfo{ grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="card">
-      <h1 id="title">お父さん専用 マッサージ回数券</h1>
-      <div class="sub" id="subtitle">30分 × 5回</div>
+    <!-- Ticket -->
+    <div class="ticket">
+      <div class="ticketInner">
+        <div class="topRow">
+          <div class="brand">
+            <div class="badge"><span class="dot"></span><span>Massage Ticket</span></div>
+            <h1 id="title">お父さん専用 マッサージ回数券</h1>
+            <p class="sub" id="subtitle">10分 × 10回</p>
+          </div>
+          <div class="rightMeta">
+            <div class="pill" id="expiresPill">期限：2026/12/31</div>
+            <div class="pill" id="rulePill">一日一回</div>
+          </div>
+        </div>
 
-      <div class="countBox">
-        <div class="label">残り回数</div>
-        <div class="count" id="count">-</div>
-        <div class="countSmall" id="countSmall">上限：-回（固定）</div>
-      </div>
+        <div class="countCard">
+          <div class="countLeft">
+            <div class="label">残り回数</div>
+            <div class="count"><span id="count">-</span><span class="unit">回</span></div>
+          </div>
+          <div class="rightMeta">
+            <div class="pill" id="therapistPill">施術者：一輝</div>
+          </div>
+        </div>
 
-      <button class="btn" id="useBtn">1回使う</button>
-      <button class="btnSecondary" id="showPinBtn">認証コードを入力して使用</button>
+        <div class="gridInfo">
+          <div class="infoBox">
+            <div class="k">メニュー</div>
+            <div class="v" id="menuText">マッサージ（10分）</div>
+          </div>
+          <div class="infoBox">
+            <div class="k">使用方法</div>
+            <div class="v">「使用する」→ 認証コード → 確定</div>
+          </div>
+        </div>
 
-      <div class="info" id="info">
-        有効期限：2026年3月31日<br />
-        施術者：息子
-      </div>
+        <div class="btnRow">
+          <button class="btn" id="useBtn">使用する（1回）</button>
+          <button class="btnGhost" id="showPinBtn">認証コードを入力して使用</button>
+        </div>
 
-      <div class="adminBox" id="adminBox">
-        <div class="adminTitle">管理者モード</div>
-        <button class="adminBtn" id="resetBtn">回数券を初期状態にリセット（履歴も削除）</button>
+        <div class="adminBox" id="adminBox">
+          <div class="adminTitle">管理者モード</div>
+          <button class="adminBtn" id="resetBtn">初期状態にリセット（履歴も削除）</button>
+        </div>
       </div>
     </div>
 
+    <!-- History -->
     <div class="section">
-      <div class="sectionTitle">使用履歴（最新20件）</div>
+      <div class="sectionTitle">
+        <span>使用履歴（最新20件）</span>
+        <span class="hint">この端末のブラウザに保存</span>
+      </div>
       <p class="empty" id="emptyMsg">まだ使用履歴はありません。</p>
       <ol class="history" id="historyList"></ol>
     </div>
@@ -259,12 +506,17 @@
   <!-- PIN Modal -->
   <div class="modalBackdrop" id="modalBackdrop" aria-hidden="true">
     <div class="modal" role="dialog" aria-modal="true">
-      <h2>認証コードを入力してください</h2>
-      <p>正しいコードのときだけ、回数を消費して履歴に記録します。</p>
-      <div class="pinRow">
-        <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="4桁など" />
+      <div class="modalHead">
+        <h2>認証コードを入力してください</h2>
+        <p>正しいコードのときだけ、回数を消費して履歴に記録します。</p>
       </div>
+
+      <div class="pinRow">
+        <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="例：1234" />
+      </div>
+
       <div class="warn" id="warnMsg">認証コードが違います。</div>
+
       <div class="modalActions">
         <button class="btnSmall cancel" id="cancelBtn">キャンセル</button>
         <button class="btnSmall ok" id="okBtn">OK</button>
@@ -277,40 +529,41 @@
      * 設定（ここだけ編集すればOK）
      ***********************/
     const CONFIG = {
-      ownerLabel: "お父さん専用",         // 表示名
-      serviceLabel: "マッサージ",         // サービス名
-      minutesPerUse: 30,                  // 1回の分数
-      maxUses: 5,                         // 回数（固定上限）
-      expireDateText: "2026年3月31日",    // 表示用
-      therapistText: "息子",              // 表示用
+      ownerLabel: "お父さん専用",
+      serviceLabel: "マッサージ",
+      minutesPerUse: 10,
+      maxUses: 10,
+      expireDateText: "2026/12/31",
+      therapistText: "一輝",
 
-      // 認証コード（家族用途の簡易PIN）
-      // ※この値はHTML内に入っているため、厳密な秘匿はできません（家庭用途向け）。
+      // 家族用途の簡易PIN（※HTML内なので厳密な秘匿ではありません）
       usePin: "1234",
 
-      // 管理者PIN（リセット用）※管理者モード時のみ使います
+      // リセット用（管理者モード: URLに ?admin=1）
       adminPin: "9999",
 
-      // 履歴表示件数
       historyDisplayLimit: 20
     };
 
     /***********************
      * 永続化キー
      ***********************/
-    const STORAGE_KEY_COUNT = "massage_ticket_count_v2";
-    const STORAGE_KEY_HISTORY = "massage_ticket_history_v2";
+    const STORAGE_KEY_COUNT = "massage_ticket_count_v4";
+    const STORAGE_KEY_HISTORY = "massage_ticket_history_v4";
 
     /***********************
      * DOM
      ***********************/
     const titleEl = document.getElementById("title");
     const subtitleEl = document.getElementById("subtitle");
-    const infoEl = document.getElementById("info");
     const countEl = document.getElementById("count");
-    const countSmallEl = document.getElementById("countSmall");
+    const expiresPillEl = document.getElementById("expiresPill");
+    const therapistPillEl = document.getElementById("therapistPill");
+    const menuTextEl = document.getElementById("menuText");
+
     const useBtn = document.getElementById("useBtn");
     const showPinBtn = document.getElementById("showPinBtn");
+
     const historyListEl = document.getElementById("historyList");
     const emptyMsgEl = document.getElementById("emptyMsg");
 
@@ -324,15 +577,16 @@
     const resetBtn = document.getElementById("resetBtn");
 
     /***********************
-     * 初期描画（固定化）
+     * 初期描画（固定文言）
      ***********************/
     titleEl.textContent = `${CONFIG.ownerLabel} ${CONFIG.serviceLabel}回数券`;
     subtitleEl.textContent = `${CONFIG.minutesPerUse}分 × ${CONFIG.maxUses}回`;
-    infoEl.innerHTML = `有効期限：${CONFIG.expireDateText}<br />施術者：${CONFIG.therapistText}`;
-    countSmallEl.textContent = `上限：${CONFIG.maxUses}回（固定）`;
+    expiresPillEl.textContent = `期限：${CONFIG.expireDateText}`;
+    therapistPillEl.textContent = `施術者：${CONFIG.therapistText}`;
+    menuTextEl.textContent = `${CONFIG.serviceLabel}（${CONFIG.minutesPerUse}分）`;
 
     /***********************
-     * 状態管理
+     * 状態管理（固定化）
      ***********************/
     function clampInt(n, min, max) {
       const x = Number.isFinite(n) ? n : min;
@@ -342,15 +596,12 @@
     function loadCount() {
       const raw = localStorage.getItem(STORAGE_KEY_COUNT);
       const parsed = raw === null ? CONFIG.maxUses : parseInt(raw, 10);
-      // 固定化：0〜max以外は補正
       const clamped = clampInt(parsed, 0, CONFIG.maxUses);
-      // 保存値が壊れていたら直しておく
       localStorage.setItem(STORAGE_KEY_COUNT, String(clamped));
       return clamped;
     }
 
     function saveCount(count) {
-      // 固定化：増やせない（上限超えを強制的に補正）
       const clamped = clampInt(count, 0, CONFIG.maxUses);
       localStorage.setItem(STORAGE_KEY_COUNT, String(clamped));
       return clamped;
@@ -362,7 +613,6 @@
       try {
         const arr = JSON.parse(raw);
         if (!Array.isArray(arr)) return [];
-        // 文字列だけ残す
         return arr.filter(x => typeof x === "string");
       } catch {
         return [];
@@ -374,7 +624,6 @@
     }
 
     function formatDateTimeJP(isoString) {
-      // ISOをDateにして日本語っぽく表示
       const d = new Date(isoString);
       if (Number.isNaN(d.getTime())) return isoString;
       const y = d.getFullYear();
@@ -396,16 +645,15 @@
       showPinBtn.disabled = disabled;
 
       if (disabled) {
-        useBtn.textContent = "使用済み（残り0回）";
+        useBtn.textContent = "使用不可（残り0回）";
         showPinBtn.textContent = "使用不可（残り0回）";
       } else {
-        useBtn.textContent = "1回使う";
+        useBtn.textContent = "使用する（1回）";
         showPinBtn.textContent = "認証コードを入力して使用";
       }
 
-      // 履歴
       historyListEl.innerHTML = "";
-      const show = history.slice(-CONFIG.historyDisplayLimit).reverse(); // 最新が上
+      const show = history.slice(-CONFIG.historyDisplayLimit).reverse();
       if (show.length === 0) {
         emptyMsgEl.style.display = "block";
       } else {
@@ -413,20 +661,22 @@
         for (const iso of show) {
           const li = document.createElement("li");
           li.textContent = formatDateTimeJP(iso);
+          const span = document.createElement("span");
+          span.textContent = "使用";
+          li.appendChild(span);
           historyListEl.appendChild(li);
         }
       }
     }
 
     /***********************
-     * PINモーダル
+     * PIN モーダル
      ***********************/
     function openPinModal() {
       warnMsg.style.display = "none";
       pinInput.value = "";
       modalBackdrop.style.display = "flex";
       modalBackdrop.setAttribute("aria-hidden", "false");
-      // 少し遅らせてフォーカス
       setTimeout(() => pinInput.focus(), 50);
     }
 
@@ -465,9 +715,7 @@
      ***********************/
     const url = new URL(location.href);
     const isAdminMode = url.searchParams.get("admin") === "1";
-    if (isAdminMode) {
-      adminBox.style.display = "block";
-    }
+    if (isAdminMode) adminBox.style.display = "block";
 
     resetBtn.addEventListener("click", () => {
       const pin = prompt("管理者PINを入力してください（リセット用）");
@@ -487,13 +735,10 @@
     /***********************
      * イベント
      ***********************/
-    // 「1回使う」→ PINモーダルへ
     useBtn.addEventListener("click", openPinModal);
     showPinBtn.addEventListener("click", openPinModal);
 
-    cancelBtn.addEventListener("click", () => {
-      closePinModal();
-    });
+    cancelBtn.addEventListener("click", closePinModal);
 
     okBtn.addEventListener("click", () => {
       const pin = pinInput.value.trim();
@@ -507,19 +752,17 @@
       consumeOne();
     });
 
-    // 背景クリックで閉じる（誤操作防止のため、カード外のみ）
     modalBackdrop.addEventListener("click", (e) => {
       if (e.target === modalBackdrop) closePinModal();
     });
 
-    // EnterキーでOK
     pinInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") okBtn.click();
       if (e.key === "Escape") closePinModal();
     });
 
     /***********************
-     * 初回レンダリング
+     * 初回
      ***********************/
     render();
   </script>
